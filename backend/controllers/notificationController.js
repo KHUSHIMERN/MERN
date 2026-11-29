@@ -59,3 +59,24 @@ exports.markAllNotificationsRead = async (req, res) => {
   );
   return res.json({ message: 'All notifications marked as read.', modifiedCount: result.modifiedCount });
 };
+
+exports.deleteNotification = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Notification not found.' });
+  }
+
+  const notification = await Notification.findOneAndDelete({
+    _id: req.params.id,
+    userId: req.user._id,
+  });
+
+  if (!notification) {
+    return res.status(404).json({ success: false, message: 'Notification not found or access denied.' });
+  }
+
+  return res.json({
+    success: true,
+    message: 'Notification deleted successfully.',
+    id: req.params.id,
+  });
+};

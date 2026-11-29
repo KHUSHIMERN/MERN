@@ -171,10 +171,10 @@ export function OrganizerDashboard({ onNavigateHome }) {
         marginBottom: '2rem'
       }}>
         <div>
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
             📋 Organizer Event Dashboard
           </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '6px 0 0' }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: '6px 0 0' }}>
             Manage drafts, publish status, schedule updates, and registrations for your events.
           </p>
         </div>
@@ -189,10 +189,10 @@ export function OrganizerDashboard({ onNavigateHome }) {
               alignItems: 'center',
               gap: '6px',
               padding: '10px 16px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
+              background: 'var(--bg-card-subtle)',
+              border: '1px solid var(--border-color)',
               borderRadius: '8px',
-              color: '#cbd5e1',
+              color: 'var(--text-main)',
               fontWeight: 600,
               cursor: 'pointer'
             }}
@@ -203,18 +203,14 @@ export function OrganizerDashboard({ onNavigateHome }) {
           <button
             type="button"
             onClick={handleOpenCreate}
+            className="btn-primary"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
               padding: '10px 20px',
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-              border: 'none',
-              borderRadius: '8px',
-              color: '#ffffff',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)'
+              width: 'auto',
+              marginTop: 0,
             }}
           >
             <Plus size={18} /> New Event
@@ -315,20 +311,19 @@ export function OrganizerDashboard({ onNavigateHome }) {
       ) : (
         /* Organizer Events Table UI */
         <div style={{
-          background: 'rgba(30, 41, 59, 0.7)',
-          backdropFilter: 'blur(16px)',
+          background: 'var(--bg-card)',
           borderRadius: '16px',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          border: '1px solid var(--border-color)',
           overflow: 'hidden',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+          boxShadow: 'var(--shadow-lg)'
         }}>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{
-                  background: 'rgba(15, 23, 42, 0.8)',
-                  borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#94a3b8',
+                  background: 'var(--bg-card-subtle)',
+                  borderBottom: '1px solid var(--border-color)',
+                  color: 'var(--text-muted)',
                   fontSize: '0.8rem',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em'
@@ -360,18 +355,18 @@ export function OrganizerDashboard({ onNavigateHome }) {
                     <tr
                       key={eventId}
                       style={{
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                        borderBottom: '1px solid var(--border-color)',
                         transition: 'background 0.15s ease'
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-card-hover)')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
                       {/* Title & Location Column */}
                       <td style={{ padding: '16px 20px' }}>
-                        <div style={{ fontWeight: 600, color: '#f8fafc', fontSize: '0.95rem', marginBottom: '2px' }}>
+                        <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.95rem', marginBottom: '2px' }}>
                           {evt.title}
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                           📍 {typeof evt.location === 'object' && evt.location !== null
                             ? (evt.location.placeName || evt.city || 'Online')
                             : (evt.location || evt.city || 'Online')}
@@ -379,16 +374,16 @@ export function OrganizerDashboard({ onNavigateHome }) {
                       </td>
 
                       {/* Start Date Column */}
-                      <td style={{ padding: '16px 20px', color: '#cbd5e1', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '16px 20px', color: 'var(--text-muted)', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
                         📅 {formattedDate}
                       </td>
 
                       {/* Category Column */}
                       <td style={{ padding: '16px 20px' }}>
                         <span style={{
-                          background: 'rgba(99, 102, 241, 0.15)',
-                          color: '#a5b4fc',
-                          border: '1px solid rgba(99, 102, 241, 0.3)',
+                          background: 'var(--primary-light)',
+                          color: 'var(--primary)',
+                          border: '1px solid var(--border-highlight)',
                           padding: '3px 10px',
                           borderRadius: '12px',
                           fontSize: '0.8rem',
@@ -409,15 +404,15 @@ export function OrganizerDashboard({ onNavigateHome }) {
                           borderRadius: '20px',
                           fontSize: '0.8rem',
                           fontWeight: 700,
-                          background: isPublished ? 'rgba(16, 185, 129, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                          color: isPublished ? '#34d399' : '#facc15',
-                          border: `1px solid ${isPublished ? 'rgba(16, 185, 129, 0.3)' : 'rgba(234, 179, 8, 0.3)'}`
+                          background: isPublished ? 'var(--success-bg)' : 'rgba(234, 179, 8, 0.15)',
+                          color: isPublished ? 'var(--success-text)' : '#facc15',
+                          border: `1px solid ${isPublished ? 'var(--success-border)' : 'rgba(234, 179, 8, 0.3)'}`
                         }}>
                           <span style={{
                             width: '6px',
                             height: '6px',
                             borderRadius: '50%',
-                            background: isPublished ? '#34d399' : '#facc15'
+                            background: isPublished ? 'var(--success-text)' : '#facc15'
                           }} />
                           {isPublished ? 'Published' : 'Draft'}
                         </span>
@@ -437,10 +432,10 @@ export function OrganizerDashboard({ onNavigateHome }) {
                               alignItems: 'center',
                               gap: '4px',
                               padding: '6px 12px',
-                              background: 'rgba(255, 255, 255, 0.08)',
-                              border: '1px solid rgba(255, 255, 255, 0.15)',
+                              background: 'var(--bg-card-subtle)',
+                              border: '1px solid var(--border-color)',
                               borderRadius: '6px',
-                              color: '#cbd5e1',
+                              color: 'var(--text-main)',
                               fontSize: '0.8rem',
                               fontWeight: 600,
                               cursor: 'pointer'
@@ -524,33 +519,34 @@ export function OrganizerDashboard({ onNavigateHome }) {
           padding: '1rem'
         }}>
           <div style={{
-            background: '#1e293b',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-color)',
             borderRadius: '16px',
             padding: '24px',
             maxWidth: '460px',
             width: '100%',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)'
+            boxShadow: 'var(--shadow-lg)',
+            color: 'var(--text-main)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
               <div style={{
                 width: '42px',
                 height: '42px',
                 borderRadius: '50%',
-                background: 'rgba(239, 68, 68, 0.15)',
+                background: 'var(--error-bg)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#ef4444'
+                color: 'var(--error-text)'
               }}>
                 <Trash2 size={22} />
               </div>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
                 Confirm Event Deletion
               </h3>
             </div>
 
-            <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.5, margin: '0 0 20px' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.5, margin: '0 0 20px' }}>
               Are you sure you want to permanently delete event <strong>"{deleteModal.event.title}"</strong>? This action cannot be undone and will remove it from resident discovery.
             </p>
 
@@ -560,10 +556,10 @@ export function OrganizerDashboard({ onNavigateHome }) {
                 onClick={() => setDeleteModal({ isOpen: false, event: null })}
                 style={{
                   padding: '9px 18px',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  background: 'var(--bg-card-subtle)',
+                  border: '1px solid var(--border-color)',
                   borderRadius: '8px',
-                  color: '#cbd5e1',
+                  color: 'var(--text-main)',
                   fontWeight: 600,
                   cursor: 'pointer'
                 }}

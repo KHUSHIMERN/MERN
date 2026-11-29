@@ -94,16 +94,19 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Passwords do not match.' });
     }
 
-    // Role selection validation: Resident by default, Organizer allowed. Admin disabled/forbidden.
+    // Security requirement: Public self-registration is strictly restricted to 'resident' role.
+    // Elevated roles (organizer/admin) cannot be selected or assigned through public registration.
+    // Residents must request organizer privileges through the approved role request and vetting workflow.
     let selectedRole = 'resident';
     if (role) {
-      if (role.toLowerCase() === 'admin') {
-        return res.status(400).json({ message: 'Direct registration as Admin is restricted.' });
+      const normalizedInputRole = String(role).trim().toLowerCase();
+      if (['admin', 'organizer'].includes(normalizedInputRole)) {
+        return res.status(400).json({
+          message: `Direct registration with '${normalizedInputRole}' privileges is restricted. All new accounts register as residents; you may request organizer approval via your profile after verification.`
+        });
       }
-      if (['resident', 'organizer'].includes(role.toLowerCase())) {
-        selectedRole = role.toLowerCase();
-      } else {
-        return res.status(400).json({ message: 'Invalid role selection. Must be resident or organizer.' });
+      if (normalizedInputRole !== 'resident' && normalizedInputRole !== 'attendee') {
+        return res.status(400).json({ message: 'Invalid role selection. Only resident registration is supported.' });
       }
     }
 
@@ -141,7 +144,7 @@ router.post('/register', async (req, res) => {
     return res.status(201).json({
       message: 'Registration successful! An email verification link has been generated.',
       user: user.toSafeObject(),
-      ...(process.env.NODE_ENV !== 'production' ? {
+      ...((process.env.NODE_ENV !== 'production' || !process.env.SMTP_HOST || process.env.EXPOSE_DEV_VERIFY_TOKEN === 'true') ? {
         verificationToken: user.verificationToken,
         verificationLink: emailInfo.clientVerifyLink,
         backendVerifyLink: emailInfo.verifyLink,
@@ -277,7 +280,7 @@ router.post('/resend-verification', async (req, res) => {
 
     return res.status(200).json({
       message: 'Verification email resent successfully!',
-      ...(process.env.NODE_ENV !== 'production' ? {
+      ...((process.env.NODE_ENV !== 'production' || !process.env.SMTP_HOST || process.env.EXPOSE_DEV_VERIFY_TOKEN === 'true') ? {
         verificationToken,
         verificationLink: emailInfo.clientVerifyLink,
         backendVerifyLink: emailInfo.verifyLink,
@@ -426,7 +429,7 @@ router.get('/me', auth, async (req, res) => {
 // @access  Private
 router.put('/profile', auth, async (req, res) => {
   try {
-    const { name, contact, language, city, interests } = req.body;
+    const { name, contact, language, preferredLanguage, city, interests } = req.body;
     const user = req.user;
 
     if (name !== undefined) {
@@ -440,8 +443,14 @@ router.put('/profile', auth, async (req, res) => {
       user.contact = contact.trim();
     }
 
-    if (language !== undefined) {
-      user.language = language;
+    const targetLanguage = language !== undefined ? language : preferredLanguage;
+    if (targetLanguage !== undefined) {
+      const cleanLang = String(targetLanguage).trim().toLowerCase();
+      if (!['en', 'hi', 'kn'].includes(cleanLang)) {
+        return res.status(400).json({ message: "Invalid language selection. Supported languages are 'en', 'hi', and 'kn'." });
+      }
+      user.language = cleanLang;
+      user.preferredLanguage = cleanLang;
     }
 
     if (city !== undefined) {

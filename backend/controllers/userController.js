@@ -14,33 +14,47 @@ const getAuthenticatedUser = async (req) => {
         if (found) return found;
       }
     } catch (e) {
-      // Continue to fallback
+      // Continue
     }
   }
   return null;
 };
 
-// @desc    Get mock/current user profile
+// @desc    Get current user profile
 // @route   GET /api/users/profile
+// @access  Private
 exports.getUserProfile = async (req, res) => {
   try {
-    let user = await getAuthenticatedUser(req);
+    const user = await getAuthenticatedUser(req);
     if (!user) {
-      user = await User.findOne({});
-      if (!user) {
-        user = await User.create({ name: 'Local Resident', email: 'resident@tier2.org', preferredTimezone: null });
-      }
+      return res.status(401).json({ success: false, message: 'Authentication required' });
     }
-    res.json({ success: true, data: user });
+    const safeData = user.toSafeObject ? user.toSafeObject() : {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isVerified: user.isVerified,
+      preferredTimezone: user.preferredTimezone,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    };
+    return res.json({ success: true, data: safeData });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
 // @desc    Update user preferred timezone
 // @route   PATCH /api/users/profile
+// @access  Private
 exports.updateUserProfile = async (req, res) => {
   try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
     const { preferredTimezone } = req.body;
 
     if (preferredTimezone) {
@@ -51,22 +65,21 @@ exports.updateUserProfile = async (req, res) => {
       }
     }
 
-    let user = await getAuthenticatedUser(req);
-    if (!user) {
-      user = await User.findOne({});
-      if (!user) {
-        user = await User.create({ name: 'Local Resident', email: 'resident@tier2.org', preferredTimezone });
-      } else {
-        user.preferredTimezone = preferredTimezone || null;
-        await user.save();
-      }
-    } else {
-      user.preferredTimezone = preferredTimezone || null;
-      await user.save();
-    }
+    user.preferredTimezone = preferredTimezone || null;
+    await user.save();
 
-    res.json({ success: true, data: user });
+    const safeData = user.toSafeObject ? user.toSafeObject() : {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isVerified: user.isVerified,
+      preferredTimezone: user.preferredTimezone,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    };
+    return res.json({ success: true, data: safeData });
   } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: error.message });
   }
 };

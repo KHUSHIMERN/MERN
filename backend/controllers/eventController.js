@@ -51,6 +51,7 @@ const getEvents = async (req, res, next) => {
       location,
       city,
       language,
+      isFree,
       page: reqPage,
       pageSize: reqPageSize,
       limit: reqLimit
@@ -158,6 +159,28 @@ const getEvents = async (req, res, next) => {
             { tags: regex }
           ]
         });
+      }
+
+      // 8. Free vs Paid events filter
+      if (isFree !== undefined && isFree !== 'all') {
+        const isFreeBool = String(isFree).toLowerCase() === 'true';
+        if (isFreeBool) {
+          andConditions.push({
+            $or: [
+              { isFree: true },
+              { price: 0 },
+              { isFree: { $exists: false } },
+              { price: { $exists: false } }
+            ]
+          });
+        } else {
+          andConditions.push({
+            $or: [
+              { isFree: false },
+              { price: { $gt: 0 } }
+            ]
+          });
+        }
       }
 
       const query = andConditions.length > 0 ? { $and: andConditions } : {};
@@ -272,6 +295,14 @@ const getEvents = async (req, res, next) => {
         const locMatch = locString && locString.toLowerCase().includes(term);
         const tagMatch = Array.isArray(e.tags) && e.tags.some((t) => t.toLowerCase().includes(term));
         return titleMatch || descMatch || cityMatch || locMatch || tagMatch;
+      });
+    }
+
+    if (isFree !== undefined && isFree !== 'all') {
+      const isFreeBool = String(isFree).toLowerCase() === 'true';
+      results = results.filter((e) => {
+        const eventIsFree = e.isFree !== undefined ? Boolean(e.isFree) : (Number(e.price || 0) <= 0);
+        return isFreeBool ? eventIsFree : !eventIsFree;
       });
     }
 

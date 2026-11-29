@@ -34,6 +34,7 @@ const createEvent = (overrides = {}) => Event.create({
   title: 'Capacity-controlled event',
   description: 'An event used to verify normalized RSVP behavior.',
   category: 'community',
+  startDate: new Date(),
   capacity: 1,
   ...overrides,
 });

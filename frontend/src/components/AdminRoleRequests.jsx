@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Shield, CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight, MessageSquare, User, Mail, Phone, MapPin, AlertCircle, RefreshCw } from 'lucide-react';
+import { Shield, CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight, MessageSquare, Mail, Phone, MapPin, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function AdminRoleRequests({ onNavigateHome }) {
   const [requests, setRequests] = useState([]);
@@ -101,10 +101,10 @@ export default function AdminRoleRequests({ onNavigateHome }) {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#818cf8', fontWeight: '700', fontSize: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--primary)', fontWeight: '700', fontSize: '14px' }}>
             <Shield size={18} /> Admin Dashboard
           </div>
-          <h1 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '4px' }}>Organizer Role Requests</h1>
+          <h1 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '4px', color: 'var(--text-main)' }}>Organizer Role Requests</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
             Review, approve, or reject tier 2-4 city community organizer applications
           </p>
@@ -129,9 +129,9 @@ export default function AdminRoleRequests({ onNavigateHome }) {
             gap: '10px',
             fontSize: '14px',
             fontWeight: '600',
-            background: toast.type === 'success' ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)',
-            border: `1px solid ${toast.type === 'success' ? '#10b981' : '#ef4444'}`,
-            color: toast.type === 'success' ? '#34d399' : '#f87171',
+            background: toast.type === 'success' ? 'var(--success-bg)' : 'var(--error-bg)',
+            border: `1px solid ${toast.type === 'success' ? 'var(--success-border)' : 'var(--error-border)'}`,
+            color: toast.type === 'success' ? 'var(--success-text)' : 'var(--error-text)',
           }}
         >
           {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
@@ -154,7 +154,7 @@ export default function AdminRoleRequests({ onNavigateHome }) {
               padding: '8px 16px',
               fontSize: '13px',
               fontWeight: '700',
-              background: statusFilter === tab ? '#6366f1' : 'transparent',
+              background: statusFilter === tab ? 'var(--primary)' : 'transparent',
               color: statusFilter === tab ? '#fff' : 'var(--text-muted)',
               border: statusFilter === tab ? 'none' : '1px solid var(--border-color)',
             }}
@@ -341,19 +341,19 @@ export default function AdminRoleRequests({ onNavigateHome }) {
         <div className="modal-overlay animate-fade-in" onClick={() => setSelectedRequest(null)}>
           <div
             className="card animate-fade-in"
-            style={{ maxWidth: '480px', width: '100%', padding: '28px', borderRadius: '16px' }}
+            style={{ maxWidth: '480px', width: '100%', padding: '28px', borderRadius: '16px', background: 'var(--bg-card)', color: 'var(--text-main)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-main)' }}>
               Confirm Role {actionType === 'approved' ? 'Approval' : 'Rejection'}
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
               Are you sure you want to <strong>{actionType}</strong> the organizer request for{' '}
-              <strong>{selectedRequest.userId?.name}</strong> ({selectedRequest.userId?.email})?
+              <strong style={{ color: 'var(--text-main)' }}>{selectedRequest.userId?.name}</strong> ({selectedRequest.userId?.email})?
             </p>
 
             <div className="form-group">
-              <label style={{ fontSize: '13px', fontWeight: '600' }}>Admin Note / Reason (Optional)</label>
+              <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-main)' }}>Admin Note / Reason (Optional)</label>
               <input
                 type="text"
                 value={adminNote}

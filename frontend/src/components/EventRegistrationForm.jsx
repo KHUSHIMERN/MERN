@@ -188,7 +188,7 @@ export function EventRegistrationForm({ selectedEvent, onClose, onNavigateProfil
           /* Resident Notice when clicking Create Event */
           <div style={{ padding: '24px 0', textAlign: 'center' }}>
             <ShieldAlert size={48} color="#f59e0b" style={{ margin: '0 auto 16px' }} />
-            <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-main)' }}>
               Organizer Permission Required
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '20px', lineHeight: 1.6 }}>
@@ -350,8 +350,8 @@ export function EventRegistrationForm({ selectedEvent, onClose, onNavigateProfil
           </form>
         ) : !user ? (
           <div style={{ padding: '24px 0', textAlign: 'center' }}>
-            <ShieldAlert size={42} color="#818cf8" style={{ margin: '0 auto 14px' }} />
-            <h3 style={{ marginBottom: '8px' }}>Log in to RSVP</h3>
+            <ShieldAlert size={42} color="var(--primary)" style={{ margin: '0 auto 14px' }} />
+            <h3 style={{ marginBottom: '8px', color: 'var(--text-main)' }}>Log in to RSVP</h3>
             <p style={{ color: 'var(--text-muted)', marginBottom: '18px' }}>Use a verified resident account to confirm a seat or join the waitlist.</p>
             <div className="form-actions">
               <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
@@ -362,8 +362,8 @@ export function EventRegistrationForm({ selectedEvent, onClose, onNavigateProfil
           <div style={{ padding: '24px 0' }}>
             <div className="form-success-box" style={{ marginBottom: '18px' }}>
               <CheckCircle size={42} color={rsvpStatus(eventState) === 'waitlist' ? '#f59e0b' : '#10b981'} />
-              <h3>{rsvpStatusLabel(eventState)}</h3>
-              <p className="success-text">
+              <h3 style={{ color: 'var(--text-main)' }}>{rsvpStatusLabel(eventState)}</h3>
+              <p className="success-text" style={{ color: 'var(--text-muted)' }}>
                 {rsvpStatus(eventState) === 'waitlist'
                   ? 'You are in the FIFO waitlist. We will notify you if a place becomes available.'
                   : 'Your place at this event is confirmed.'}
@@ -371,7 +371,7 @@ export function EventRegistrationForm({ selectedEvent, onClose, onNavigateProfil
             </div>
             <div className="form-actions">
               <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
-              <button type="button" className="btn-secondary" disabled={loading} onClick={handleCancelRsvp} style={{ color: '#f87171' }}>
+              <button type="button" className="btn-secondary" disabled={loading} onClick={handleCancelRsvp} style={{ color: 'var(--error-text)', borderColor: 'var(--error-border)' }}>
                 {loading ? 'Cancelling...' : 'Cancel RSVP'}
               </button>
             </div>
@@ -381,9 +381,9 @@ export function EventRegistrationForm({ selectedEvent, onClose, onNavigateProfil
             {errorMsg && <div className="form-error-alert" role="alert">{errorMsg}</div>}
             <div style={{ padding: '16px', borderRadius: '12px', background: 'var(--input-bg)', border: '1px solid var(--border-color)' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '8px' }}>Booking as</p>
-              <strong>{user.name}</strong>
+              <strong style={{ color: 'var(--text-main)' }}>{user.name}</strong>
               <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>{user.email}</p>
-              <p style={{ marginTop: '12px', color: isEventFull(eventState) ? '#fbbf24' : '#34d399', fontWeight: 700 }}>
+              <p style={{ marginTop: '12px', color: isEventFull(eventState) ? '#f59e0b' : '#10b981', fontWeight: 700 }}>
                 {isEventFull(eventState)
                   ? 'This event is full. You will join the FIFO waitlist.'
                   : 'A seat is currently available.'}

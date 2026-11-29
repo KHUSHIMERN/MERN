@@ -174,19 +174,18 @@ export default function EventCard({ event, activeTimezone, userLocale, onSelectE
             gap: 0.5,
             p: 1.5,
             borderRadius: 2,
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0'
+            backgroundColor: 'var(--bg-main)',
+            border: '1px solid var(--border-color)'
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <AccessTimeIcon fontSize="small" color="primary" aria-hidden="true" />
             {/* component="p" prevents h6 in heading hierarchy — only event title is a heading ✅ */}
-            <Typography variant="subtitle2" component="p" sx={{ fontWeight: 700, color: '#1e293b' }}>
+            <Typography variant="subtitle2" component="p" sx={{ fontWeight: 700, color: 'var(--text-main)' }}>
               {formattedDate} • {formattedTime}
             </Typography>
           </Box>
-          {/* #475569 on white = 6.02:1 — WCAG AA ✅ (was #64748b = 4.48:1 borderline fail) */}
-          <Typography variant="caption" sx={{ color: '#475569', pl: 3.2, fontWeight: 600 }}>
+          <Typography variant="caption" sx={{ color: 'var(--text-muted)', pl: 3.2, fontWeight: 600 }}>
             {timezoneLabel}
           </Typography>
         </Box>
@@ -232,6 +231,8 @@ export default function EventCard({ event, activeTimezone, userLocale, onSelectE
             size="small"
             fullWidth
             onClick={() => onRSVP(event)}
+            disabled={isFull}
+            aria-disabled={isFull}
             aria-label={rsvpLabel(event)}
             sx={{
               borderRadius: 2,
@@ -240,7 +241,7 @@ export default function EventCard({ event, activeTimezone, userLocale, onSelectE
                 : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
             }}
           >
-            {activeRsvp ? 'Cancel RSVP' : isEventFull(event) ? 'Join Waitlist' : t('rsvpBtn')}
+            {activeRsvp ? 'Cancel RSVP' : isFull ? t('rsvpDisabledFull') : t('rsvpBtn')}
           </Button>
         </Box>
       </Box>

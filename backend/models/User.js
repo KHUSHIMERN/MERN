@@ -68,12 +68,13 @@ const userSchema = new mongoose.Schema(
     // Language preference (DEV-KHUSHI)
     preferredLanguage: {
       type: String,
-      enum: ['en', 'hi'],
+      enum: ['en', 'hi', 'kn'],
       default: 'en',
     },
     // Language field (QA alias)
     language: {
       type: String,
+      enum: ['en', 'hi', 'kn'],
       default: 'en',
     },
     // Contact info (QA)

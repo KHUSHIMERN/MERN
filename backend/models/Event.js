@@ -175,11 +175,22 @@ const eventSchema = new mongoose.Schema(
     },
     id: {
       type: String,
-      default: null,
+      default: function () {
+        return this._id ? this._id.toString() : null;
+      },
     },
     seatsLeft: {
       type: Number,
       default: 50,
+    },
+    isFree: {
+      type: Boolean,
+      default: true,
+    },
+    price: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   {
@@ -200,6 +211,7 @@ eventSchema.index({ startDate: 1 });
 eventSchema.index({ language: 1 });
 eventSchema.index({ published: 1 });
 eventSchema.index({ category: 1, city: 1, startDate: 1, language: 1 });
+eventSchema.index({ city: 1, isFree: 1, startDate: 1 });
 
 const Event = mongoose.models.Event || mongoose.model('Event', eventSchema);
 

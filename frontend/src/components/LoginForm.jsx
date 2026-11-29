@@ -118,13 +118,13 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, hideCard
                 type="button"
                 className="btn-secondary"
                 onClick={handleResend}
-                style={{ fontSize: '0.8rem', padding: '4px 10px', background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.4)' }}
+                style={{ fontSize: '0.8rem', padding: '4px 10px', background: 'var(--error-bg)', border: '1px solid var(--error-border)', color: 'var(--error-text)' }}
               >
                 <Send size={12} /> Resend Verification Link
               </button>
-              {resendStatus && <div style={{ fontSize: '0.8rem', marginTop: '6px', color: '#f87171' }}>{resendStatus}</div>}
+              {resendStatus && <div style={{ fontSize: '0.8rem', marginTop: '6px', color: 'var(--error-text)' }}>{resendStatus}</div>}
               {verificationLink && (
-                <a href={verificationLink} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '8px', color: '#fca5a5', fontWeight: 700 }}>
+                <a href={verificationLink} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '8px', color: 'var(--primary)', fontWeight: 700 }}>
                   Open verification link
                 </a>
               )}
@@ -145,7 +145,7 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, hideCard
             <strong>Authenticated!</strong>
             <p>{apiSuccess}</p>
             {userProfile && (
-              <p style={{ fontSize: '0.85rem', marginTop: '6px', color: '#a7f3d0' }}>
+              <p style={{ fontSize: '0.85rem', marginTop: '6px', color: 'var(--success-text)' }}>
                 Role: <strong>{userProfile.role}</strong> | Status: Verified ✓
               </p>
             )}
@@ -164,7 +164,7 @@ export default function LoginForm({ onSwitchToRegister, onLoginSuccess, hideCard
               type="email"
               name="email"
               className="form-input"
-              placeholder="resident@indore.org"
+              placeholder="name@example.com"
               value={formData.email}
               onChange={handleChange}
               required

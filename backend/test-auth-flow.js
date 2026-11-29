@@ -46,9 +46,24 @@ async function runTests() {
   console.log('=============================================================\n');
 
   try {
+    // Security Test 0: Verify elevated role self-registration is blocked (organizer)
+    console.log('[SECURITY TEST 0] Attempting direct registration with role: organizer...');
+    const orgRegRes = await request('POST', '/api/auth/register', {
+      name: 'Sneaky Organizer',
+      email: `sneaky_org_${Date.now()}@indore.org`,
+      password: 'password123',
+      confirmPassword: 'password123',
+      role: 'organizer',
+    });
+    console.log(` -> Register Status: ${orgRegRes.status} (Expected 400)`);
+    if (orgRegRes.status !== 400) {
+      throw new Error('Security check failed: Direct organizer registration was not blocked!');
+    }
+    console.log(' -> Direct organizer registration blocked successfully! ✓');
+
     // Test 1: Register new resident user
     const testEmail = `testresident_${Date.now()}@indore.org`;
-    console.log(`[TEST 1] Registering new resident user: ${testEmail}...`);
+    console.log(`\n[TEST 1] Registering new resident user: ${testEmail}...`);
     const regRes = await request('POST', '/api/auth/register', {
       name: 'Indore Test Resident',
       email: testEmail,

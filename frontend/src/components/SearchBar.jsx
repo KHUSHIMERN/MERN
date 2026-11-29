@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Mic } from 'lucide-react';
 
-export function SearchBar({ searchTerm, setSearchTerm, onSearch, onClear, placeholder }) {
+export function SearchBar({ searchTerm, setSearchTerm, onSearch, onClear, onOpenVoiceSearch, placeholder }) {
   const { t } = useTranslation();
 
   const handleSubmit = (e) => {
@@ -38,6 +39,17 @@ export function SearchBar({ searchTerm, setSearchTerm, onSearch, onClear, placeh
             aria-label="Clear search input"
           >
             ✕
+          </button>
+        )}
+        {onOpenVoiceSearch && (
+          <button
+            type="button"
+            className="search-voice-btn"
+            onClick={onOpenVoiceSearch}
+            title={t('voice.openVoiceSearch', 'Search events using Voice Assistant (English / हिन्दी)')}
+            aria-label="Voice Search"
+          >
+            <Mic size={18} />
           </button>
         )}
       </div>

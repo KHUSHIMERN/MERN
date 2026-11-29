@@ -28,8 +28,8 @@ router.post('/', ...privileged, createEvent);
 router.get('/search', searchEvents);
 
 // Organizer attendance metrics endpoints
-router.get('/organizer/:id/attendance-metrics/export', exportOrganizerAttendanceMetricsCSV);
-router.get('/organizer/:id/attendance-metrics', getOrganizerAttendanceMetrics);
+router.get('/organizer/:id/attendance-metrics/export', ...privileged, exportOrganizerAttendanceMetricsCSV);
+router.get('/organizer/:id/attendance-metrics', ...privileged, getOrganizerAttendanceMetrics);
 
 router.get('/:id', optionalAuth, getEventById);
 router.put('/:id', ...privileged, updateEvent);

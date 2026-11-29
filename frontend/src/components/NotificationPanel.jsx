@@ -84,12 +84,13 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
           height: '100dvh',
           width: '100%',
           maxWidth: '380px',
-          background: '#1e293b',
-          borderLeft: '1px solid rgba(255,255,255,0.08)',
+          background: 'var(--bg-card)',
+          borderLeft: '1px solid var(--border-color)',
           zIndex: 1201,
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '-8px 0 32px rgba(0,0,0,0.5)',
+          boxShadow: 'var(--shadow-lg)',
+          color: 'var(--text-main)',
           animation: 'slideInRight 0.22s ease',
         }}
       >
@@ -97,14 +98,14 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '20px 20px 16px',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          borderBottom: '1px solid var(--border-color)',
           flexShrink: 0,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', fontWeight: '700', fontSize: '16px' }}>
-            <Bell size={20} color="#6366f1" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)', fontWeight: '700', fontSize: '16px' }}>
+            <Bell size={20} color="var(--primary)" />
             Notifications
             {unreadCount > 0 && (
-              <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: '400' }}>{unreadCount} unread</span>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '400' }}>{unreadCount} unread</span>
             )}
           </div>
           <div style={{ display: 'flex', gap: '4px' }}>
@@ -114,9 +115,9 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
                 aria-label="Mark all as read"
                 title="Mark all as read"
                 style={{
-                  background: 'none', border: 'none', color: '#6366f1',
+                  background: 'none', border: 'none', color: 'var(--primary)',
                   cursor: 'pointer', padding: '4px 8px', borderRadius: '6px',
-                  display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px',
+                  display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600',
                 }}
               >
                 <CheckCheck size={16} /> Mark all read
@@ -126,7 +127,7 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
               onClick={onClose}
               aria-label="Close notifications"
               style={{
-                background: 'none', border: 'none', color: '#94a3b8',
+                background: 'none', border: 'none', color: 'var(--text-muted)',
                 cursor: 'pointer', padding: '4px', borderRadius: '6px',
               }}
             >
@@ -140,14 +141,14 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
           {loading ? (
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              height: '200px', color: '#475569', fontSize: '14px',
+              height: '200px', color: 'var(--text-muted)', fontSize: '14px',
             }}>
               Loading notifications...
             </div>
           ) : notifications.length === 0 ? (
             <div style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center',
-              justifyContent: 'center', height: '200px', color: '#475569', gap: '10px',
+              justifyContent: 'center', height: '200px', color: 'var(--text-muted)', gap: '10px',
             }}>
               <Bell size={36} strokeWidth={1.2} />
               <p style={{ fontSize: '14px' }}>No notifications yet.</p>
@@ -162,29 +163,30 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: '12px',
                     padding: '12px 16px',
-                    borderBottom: '1px solid rgba(255,255,255,0.04)',
-                    background: isRead ? 'transparent' : 'rgba(99,102,241,0.05)',
+                    borderBottom: '1px solid var(--border-color)',
+                    background: isRead ? 'transparent' : 'var(--primary-light)',
                     cursor: 'pointer',
+                    transition: 'background 0.15s ease',
                   }}
                   onClick={() => handleNotifClick(notif)}
                 >
                   {/* Unread dot */}
                   <span style={{
                     width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, marginTop: '5px',
-                    background: isRead ? 'transparent' : '#6366f1',
+                    background: isRead ? 'transparent' : 'var(--primary)',
                   }} />
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     {notif.title && (
-                      <p style={{ fontSize: '13px', fontWeight: '700', color: '#f8fafc', marginBottom: '2px' }}>
+                      <p style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '2px' }}>
                         {notif.title}
                       </p>
                     )}
-                    <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.5', margin: 0 }}>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5', margin: 0 }}>
                       {notif.message || notif.body || notif.payload?.message || 'New notification'}
                     </p>
                     {notif.createdAt && (
-                      <p style={{ fontSize: '11px', color: '#475569', marginTop: '4px' }}>
+                      <p style={{ fontSize: '11px', color: 'var(--text-muted)', opacity: 0.8, marginTop: '4px' }}>
                         {new Date(notif.createdAt).toLocaleString()}
                       </p>
                     )}
@@ -197,7 +199,7 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
                         aria-label="Mark as read"
                         onClick={(e) => { e.stopPropagation(); markRead(id); }}
                         style={{
-                          background: 'none', border: 'none', color: '#6366f1',
+                          background: 'none', border: 'none', color: 'var(--primary)',
                           cursor: 'pointer', padding: '4px', borderRadius: '4px',
                         }}
                       >
@@ -209,7 +211,7 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
                         aria-label="Open event"
                         onClick={(e) => { e.stopPropagation(); handleNotifClick(notif); }}
                         style={{
-                          background: 'none', border: 'none', color: '#38bdf8',
+                          background: 'none', border: 'none', color: 'var(--primary)',
                           cursor: 'pointer', padding: '4px', borderRadius: '4px',
                         }}
                       >
@@ -221,7 +223,7 @@ function NotificationPanel({ open, onClose, onOpenEvent }) {
                         aria-label="Dismiss notification"
                         onClick={(e) => { e.stopPropagation(); dismiss(id); }}
                         style={{
-                          background: 'none', border: 'none', color: '#ef4444',
+                          background: 'none', border: 'none', color: 'var(--error-text)',
                           cursor: 'pointer', padding: '4px', borderRadius: '4px',
                         }}
                       >

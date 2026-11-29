@@ -9,8 +9,8 @@ const router = express.Router();
 // @desc    Get user profile via controller (DEV-KHUSHI route)
 // @access  Private
 router.route('/profile')
-  .get(getUserProfile)
-  .patch(updateUserProfile);
+  .get(auth, getUserProfile)
+  .patch(auth, updateUserProfile);
 
 // @route   GET /api/users/me
 // @desc    Read profile of currently authenticated user (QA route)
@@ -33,7 +33,7 @@ router.get('/me', auth, async (req, res) => {
 // @access  Private
 router.put('/me', auth, async (req, res) => {
   try {
-    const { name, contact, language, city, interests, preferredTimezone, role } = req.body;
+    const { name, contact, language, preferredLanguage, city, interests, preferredTimezone, role } = req.body;
     const user = req.user;
 
     // Security check: Ignore role field if passed to prevent privilege escalation via PUT
@@ -53,8 +53,14 @@ router.put('/me', auth, async (req, res) => {
       user.contact = contact.trim();
     }
 
-    if (language !== undefined) {
-      user.language = language;
+    const targetLanguage = language !== undefined ? language : preferredLanguage;
+    if (targetLanguage !== undefined) {
+      const cleanLang = String(targetLanguage).trim().toLowerCase();
+      if (!['en', 'hi', 'kn'].includes(cleanLang)) {
+        return res.status(400).json({ message: "Invalid language selection. Supported languages are 'en', 'hi', and 'kn'." });
+      }
+      user.language = cleanLang;
+      user.preferredLanguage = cleanLang;
     }
 
     if (city !== undefined) {

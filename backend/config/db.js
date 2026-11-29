@@ -46,6 +46,8 @@ const connectDB = async () => {
     );
   }
 
+  const connectionTimeoutMs = parseInt(process.env.MONGO_TIMEOUT_MS, 10) || 5000;
+
   try {
     // Ensure DNS servers are set before initiating SRV lookup for mongodb+srv URIs
     if (mongoUri.includes("+srv")) {
@@ -59,7 +61,7 @@ const connectDB = async () => {
     // Attempt connecting to configured MongoDB (e.g., local MongoDB service or Atlas)
     mongoose.set("strictQuery", false);
     const conn = await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: connectionTimeoutMs,
     });
     isConnectedToMongoDB = true;
     console.log(
@@ -67,20 +69,66 @@ const connectDB = async () => {
     );
     return conn;
   } catch (err) {
-    console.warn(
-      `⚠️ External MongoDB connection failed (${err.message}). Starting in-memory MongoDB Server...`
-    );
-    try {
-      mongoMemoryServer = await MongoMemoryServer.create();
-      const memoryUri = mongoMemoryServer.getUri();
-      const conn = await mongoose.connect(memoryUri);
-      isConnectedToMongoDB = true;
-      console.log(`✅ In-Memory MongoDB Server running at: ${memoryUri}`);
-      return conn;
-    } catch (memErr) {
+    // Security & Data Integrity Rule: In production, never silently fall back to temporary in-memory storage
+    if (process.env.NODE_ENV === "production") {
       isConnectedToMongoDB = false;
-      console.warn("⚠️ Failed to launch MongoMemoryServer:", memErr.message);
+      console.error(
+        `❌ Fatal Database Connection Error: Failed to connect to MongoDB Atlas (${err.message}). In-memory temporary database fallback is strictly disabled in production.`
+      );
+      throw new Error(
+        `Production database connection failed: ${err.message}. Temporary storage disallowed.`
+      );
     }
+
+    console.warn(
+      `⚠️ Primary MongoDB connection failed (${err.message}) after ${connectionTimeoutMs}ms timeout.`
+    );
+
+    // Only attempt in-memory MongoMemoryServer in development/testing if explicitly enabled
+    const allowMemoryFallback =
+      process.env.ENABLE_MEMORY_DB === "true" ||
+      process.env.NODE_ENV === "test";
+
+    if (allowMemoryFallback) {
+      console.log(
+        "ℹ️ Explicit in-memory database fallback enabled. Initializing MongoMemoryServer..."
+      );
+      try {
+        // Enforce strict 4-second timeout to prevent indefinite hangs if binary is not cached/downloadable
+        const memoryServerPromise = MongoMemoryServer.create();
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  "MongoMemoryServer binary initialization timed out (offline/restricted environment)."
+                )
+              ),
+            4000
+          )
+        );
+
+        mongoMemoryServer = await Promise.race([
+          memoryServerPromise,
+          timeoutPromise,
+        ]);
+        const memoryUri = mongoMemoryServer.getUri();
+        const conn = await mongoose.connect(memoryUri);
+        isConnectedToMongoDB = true;
+        console.log(`✅ In-Memory MongoDB Server running at: ${memoryUri}`);
+        return conn;
+      } catch (memErr) {
+        isConnectedToMongoDB = false;
+        console.warn("⚠️ In-memory database fallback failed:", memErr.message);
+      }
+    } else {
+      console.warn(
+        "ℹ️ In-memory database fallback is disabled (set ENABLE_MEMORY_DB=true in development to enable). Server will operate using application-level mock/in-memory fallback data."
+      );
+    }
+
+    isConnectedToMongoDB = false;
+    return null;
   }
 };
 

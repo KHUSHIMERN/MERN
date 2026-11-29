@@ -147,9 +147,9 @@ export default function RegisterForm({ onSwitchToLogin, hideCardWrapper = false 
             <strong>Registration Received!</strong>
             <p style={{ marginTop: '4px' }}>{apiSuccess}</p>
             {verificationLink && (
-              <div className="verify-link-preview" style={{ marginTop: '10px', padding: '10px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '8px' }}>
-                <strong style={{ display: 'block', fontSize: '0.85rem' }}>📧 Simulated Dev Email Link:</strong>
-                <a href={verificationLink} target="_blank" rel="noreferrer" style={{ color: '#34d399', fontWeight: 'bold', wordBreak: 'break-all' }}>
+              <div className="verify-link-preview" style={{ marginTop: '10px', padding: '10px', background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: '8px' }}>
+                <strong style={{ display: 'block', fontSize: '0.85rem', color: 'var(--success-text)' }}>📧 Simulated Dev Email Link:</strong>
+                <a href={verificationLink} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)', fontWeight: 'bold', wordBreak: 'break-all' }}>
                   Click here to verify email ({verificationLink})
                 </a>
               </div>
@@ -258,26 +258,26 @@ export default function RegisterForm({ onSwitchToLogin, hideCardWrapper = false 
           {errors.confirmPassword && <span className="field-error">{errors.confirmPassword}</span>}
         </div>
 
-        {/* Role Selection Dropdown */}
+        {/* Account Role Notice */}
         <div className="form-group">
-          <label className="form-label">Account Role (Default: Resident)</label>
+          <label className="form-label">Account Role</label>
           <div className="input-wrapper">
             <span className="input-icon">
               <Shield size={18} />
             </span>
-            <select
-              name="role"
-              className="form-select"
-              value={formData.role}
-              onChange={handleChange}
-            >
-              <option value="resident">Resident (Discover & RSVP Events)</option>
-              <option value="organizer">Event Organizer (Post & Track Events)</option>
-              <option value="admin" disabled>
-                Administrator (System Restricted)
-              </option>
-            </select>
+            <input
+              type="text"
+              name="roleDisplay"
+              className="form-input"
+              value="Resident (Standard Community Account)"
+              disabled
+              readOnly
+              style={{ background: 'var(--bg-card-subtle)', cursor: 'not-allowed', color: 'var(--text-muted)' }}
+            />
           </div>
+          <small style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
+            All public accounts register as residents. Verified residents can request organizer status in their profile.
+          </small>
         </div>
 
         <button type="submit" className="btn-primary" disabled={loading}>

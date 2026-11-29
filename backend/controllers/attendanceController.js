@@ -223,7 +223,10 @@ const updateEventAttendance = async (req, res, next) => {
   try {
     const { id: eventId } = req.params;
     const { registrationId, statusPresent, updates, registrationIds } = req.body;
-    const performer = req.performer || { identity: 'Organizer Admin (organizer@eventpulse.org)' };
+    const performerIdentity = req.user
+      ? `${req.user.name || 'Organizer'} (${req.user.email || 'authenticated'})`
+      : 'Authorized Organizer';
+    const performer = req.performer || { identity: performerIdentity };
 
     const itemsToUpdate = [];
 

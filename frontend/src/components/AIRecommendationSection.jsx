@@ -135,15 +135,15 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
         p: { xs: 2, sm: 3 },
         mb: 4,
         borderRadius: 3,
-        background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-        color: '#fff',
-        boxShadow: 4,
+        background: 'linear-gradient(135deg, #286b68 0%, #263b3a 100%)',
+        color: '#ffffff',
+        boxShadow: 'var(--shadow-md)',
       }}
     >
       {/* Header row */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <AutoAwesomeIcon sx={{ color: '#fbbf24', fontSize: '1.75rem' }} aria-hidden="true" />
+          <AutoAwesomeIcon sx={{ color: '#9bcbc5', fontSize: '1.75rem' }} aria-hidden="true" />
           <Typography variant="h5" sx={{ fontWeight: 800 }}>
             {t('aiRecommendationsTitle', 'AI Recommendations')}
           </Typography>
@@ -153,7 +153,7 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
           startIcon={<RefreshIcon />}
           onClick={loadRecommendations}
           disabled={loading}
-          sx={{ color: '#dde4ff', textTransform: 'none', fontSize: '0.75rem' }}
+          sx={{ color: '#ffffff', textTransform: 'none', fontSize: '0.75rem', bgcolor: 'rgba(255,255,255,0.15)', '&:hover': { bgcolor: 'rgba(255,255,255,0.25)' } }}
           aria-label="Refresh recommendations"
         >
           Refresh
@@ -161,14 +161,14 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
       </Box>
 
       {/* Subtitle */}
-      <Typography variant="body2" sx={{ color: '#dde4ff', mb: 2 }}>
+      <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 2 }}>
         {source ? sourceBadge(source) : t('aiSubtitle', 'Personalized to your interests')}
         {userCity ? <> · <strong>{userCity}</strong></> : null}
       </Typography>
 
       {/* Error state */}
       {error && (
-        <Alert severity="warning" sx={{ mb: 2, bgcolor: 'rgba(251,191,36,0.1)', color: '#fbbf24' }}>
+        <Alert severity="warning" sx={{ mb: 2, bgcolor: 'rgba(251,191,36,0.15)', color: '#fbbf24' }}>
           {error}
         </Alert>
       )}
@@ -179,7 +179,7 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
       {/* Recommendation cards */}
       {!loading && !error && (
         <Grid container spacing={2}>
-          {recommendations.map(({ event, matchScore, reason, similarityScore }) => {
+          {recommendations.map(({ event, matchScore, reason }) => {
             if (!event) return null;
             const titleText = lang === 'hi' && event.title_hi ? event.title_hi : event.title;
             const locationText =
@@ -202,19 +202,21 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
                     borderRadius: 2.5,
                     display: 'flex',
                     flexDirection: 'column',
-                    bgcolor: 'rgba(255, 255, 255, 0.95)',
+                    bgcolor: 'var(--bg-card)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-main)',
                     transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    '&:hover': { transform: 'translateY(-2px)', boxShadow: 8 },
+                    '&:hover': { transform: 'translateY(-2px)', boxShadow: 'var(--shadow-md)' },
                   }}
                 >
                   <CardContent sx={{ flexGrow: 1, p: 2 }}>
                     {/* Match score + category chips */}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                       <Chip
-                        icon={<AutoAwesomeIcon style={{ fontSize: '0.875rem', color: '#4f46e5' }} aria-hidden="true" />}
+                        icon={<AutoAwesomeIcon style={{ fontSize: '0.875rem', color: 'var(--primary)' }} aria-hidden="true" />}
                         label={`${matchScore}% Match`}
                         size="small"
-                        sx={{ fontWeight: 800, bgcolor: '#e0e7ff', color: '#3730a3' }}
+                        sx={{ fontWeight: 800, bgcolor: 'var(--secondary)', color: 'var(--primary)' }}
                       />
                       {event.category && (
                         <Chip
@@ -230,14 +232,14 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
                     <Typography
                       variant="subtitle1"
                       component="h2"
-                      sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1.25, mb: 1 }}
+                      sx={{ fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.25, mb: 1 }}
                     >
                       {titleText}
                     </Typography>
 
                     {/* Location */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#475569', mb: 0.75 }}>
-                      <LocationOnIcon fontSize="small" aria-hidden="true" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'var(--text-muted)', mb: 0.75 }}>
+                      <LocationOnIcon fontSize="small" aria-hidden="true" sx={{ color: 'var(--primary)' }} />
                       <Typography variant="caption" noWrap sx={{ fontWeight: 600 }}>
                         {locationText}
                         {event.city ? ` · ${event.city}` : ''}
@@ -245,7 +247,7 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
                     </Box>
 
                     {/* Date/time */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#1e293b', mb: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'var(--text-main)', mb: 1.5 }}>
                       <AccessTimeIcon fontSize="small" color="primary" aria-hidden="true" />
                       <Typography variant="caption" sx={{ fontWeight: 700 }}>
                         {formattedDate} · {formattedTime}
@@ -254,11 +256,11 @@ export default function AIRecommendationSection({ onSelectEvent, onRSVP, refresh
                     </Box>
 
                     {/* Why recommended */}
-                    <Box sx={{ p: 1, bgcolor: '#f8fafc', borderRadius: 1.5, border: '1px solid #e2e8f0' }}>
-                      <Typography variant="caption" sx={{ color: '#3730a3', fontWeight: 700, display: 'block' }}>
+                    <Box sx={{ p: 1, bgcolor: 'var(--primary-light)', borderRadius: 1.5, border: '1px solid var(--border-color)' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--primary)', fontWeight: 700, display: 'block' }}>
                         Why Recommended:
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                      <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
                         {reason || 'Personalized match based on your activity'}
                       </Typography>
                     </Box>

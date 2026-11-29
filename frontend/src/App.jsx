@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
+import { CssBaseline, ThemeProvider } from '@mui/material';
+import { ThemeProviderWrapper, useAppTheme } from './context/ThemeContext';
 import { TimezoneProvider } from './context/TimezoneContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
@@ -18,58 +19,19 @@ import OrganizerCheckIn from './components/OrganizerCheckIn';
 import OrganizerDashboard from './components/OrganizerDashboard';
 import EventRegistrationForm from './components/EventRegistrationForm';
 import FallbackTestDemo from './components/FallbackTestDemo';
+import VoiceAssistantModal from './components/VoiceAssistantModal';
 import Footer from './components/Footer';
 import './App.css';
 
-// MUI Theme — rem-based typography so all sizes scale with browser zoom (WCAG 1.4.4)
-const theme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: {
-      main: '#6366f1'
-    },
-    secondary: {
-      main: '#8b5cf6'
-    },
-    background: {
-      default: '#0b0f19',
-      paper: '#1e293b'
-    },
-    text: {
-      primary: '#f8fafc',
-      secondary: '#94a3b8'
-    }
-  },
-  typography: {
-    htmlFontSize: 16,
-    fontFamily: '"Plus Jakarta Sans", "Roboto", "Helvetica", "Arial", sans-serif',
-    h1: { fontSize: 'var(--font-size-4xl, 2.25rem)' },
-    h2: { fontSize: 'var(--font-size-3xl, 1.75rem)' },
-    h3: { fontSize: 'var(--font-size-2xl, 1.5rem)' },
-    h4: { fontSize: 'var(--font-size-xl, 1.25rem)' },
-    h5: { fontSize: 'var(--font-size-lg, 1.125rem)' },
-    h6: { fontSize: 'var(--font-size-base, 1rem)' },
-    subtitle1: { fontSize: 'var(--font-size-base, 1rem)' },
-    subtitle2: { fontSize: 'var(--font-size-sm, 0.875rem)' },
-    body1: { fontSize: 'var(--font-size-base, 1rem)' },
-    body2: { fontSize: 'var(--font-size-sm, 0.875rem)' },
-    caption: { fontSize: 'var(--font-size-xs, 0.75rem)' },
-    button: { fontSize: 'var(--font-size-sm, 0.875rem)' }
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        html: {
-          fontSize: '100%'
-        },
-        body: {
-          backgroundColor: '#0b0f19',
-          color: '#f8fafc'
-        }
-      }
-    }
-  }
-});
+function MuiThemeBridge({ children }) {
+  const { muiTheme } = useAppTheme();
+  return (
+    <ThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      {children}
+    </ThemeProvider>
+  );
+}
 
 function AppContent() {
   const { t } = useTranslation();
@@ -77,8 +39,11 @@ function AppContent() {
   const [view, setView] = useState(() => new URLSearchParams(window.location.search).get('verified') === 'true' ? 'login' : 'events');
   const [activeTab, setActiveTab] = useState('events'); // 'events' | 'checkin' | 'fallbackDemo'
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [selectedEventForModal, setSelectedEventForModal] = useState(null);
   const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
+  const [heroFilters, setHeroFilters] = useState(null);
+  const [dbStats, setDbStats] = useState({ totalEvents: undefined, totalAttendees: undefined, citiesCovered: undefined });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -168,6 +133,20 @@ function AppContent() {
                 <HeroSection
                   onExplore={handleExploreClick}
                   onRegister={() => handleOpenRegisterModal()}
+                  onSearch={(filters) => {
+                    setHeroFilters(filters);
+                    handleExploreClick();
+                  }}
+                  onSelectCity={(city) => {
+                    setHeroFilters({ location: city });
+                    handleExploreClick();
+                  }}
+                  onSelectCategory={(category) => {
+                    setHeroFilters({ category });
+                    handleExploreClick();
+                  }}
+                  onOpenVoiceSearch={() => setIsVoiceModalOpen(true)}
+                  stats={dbStats}
                 />
 
                 {/* AI Recommendations — shown above the events list, visible to all users.
@@ -182,6 +161,9 @@ function AppContent() {
                   refreshKey={eventsRefreshKey}
                   onSelectEvent={(evt) => handleOpenRegisterModal(evt)}
                   onRequireLogin={() => setView('login')}
+                  heroFilters={heroFilters}
+                  onStatsComputed={setDbStats}
+                  onOpenVoiceSearch={() => setIsVoiceModalOpen(true)}
                 />
               </>
             )}
@@ -215,6 +197,21 @@ function AppContent() {
         />
       )}
 
+      {/* Multilingual Voice Assistant Modal */}
+      <VoiceAssistantModal
+        isOpen={isVoiceModalOpen}
+        onClose={() => setIsVoiceModalOpen(false)}
+        onApplySearch={(voiceFilters) => {
+          setHeroFilters({
+            search: voiceFilters.search || '',
+            location: voiceFilters.location || '',
+            category: voiceFilters.category || 'all',
+            dateRange: voiceFilters.dateRange || null,
+          });
+          handleExploreClick();
+        }}
+      />
+
       {/* Footer */}
       <Footer setActiveTab={setActiveTab} />
     </div>
@@ -224,20 +221,21 @@ function AppContent() {
 export function App() {
   return (
     <I18nProvider>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <LanguageProvider>
-          <AuthProvider>
-            <NotificationProvider>
-              <ToastProvider>
-                <TimezoneProvider>
-                  <AppContent />
-                </TimezoneProvider>
-              </ToastProvider>
-            </NotificationProvider>
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeProvider>
+      <ThemeProviderWrapper>
+        <MuiThemeBridge>
+          <LanguageProvider>
+            <AuthProvider>
+              <NotificationProvider>
+                <ToastProvider>
+                  <TimezoneProvider>
+                    <AppContent />
+                  </TimezoneProvider>
+                </ToastProvider>
+              </NotificationProvider>
+            </AuthProvider>
+          </LanguageProvider>
+        </MuiThemeBridge>
+      </ThemeProviderWrapper>
     </I18nProvider>
   );
 }

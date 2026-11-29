@@ -5,23 +5,66 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useNotifications } from '../context/NotificationContext';
 import { confirmedCount, hasActiveRsvp, isEventFull, rsvpStatus, rsvpStatusLabel } from '../utils/rsvpState';
-import { Sparkles, RefreshCw, AlertCircle, Filter, MapPin, Calendar, Globe, RotateCcw, X, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { 
+  RefreshCw, AlertCircle, Filter, MapPin, Calendar, CalendarDays, Users, Building2, Globe, RotateCcw, X, ChevronLeft, ChevronRight, SlidersHorizontal, Search, Mic, Tag, Compass 
+} from 'lucide-react';
+import { INDIAN_CITIES, POPULAR_CITIES } from '../constants/locations';
 import { recordInteraction } from '../utils/recommendationApi';
+import AttendanceMetrics from './AttendanceMetrics';
 
-export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
+function formatEventDisplayDate(evt) {
+  let dateStr = '';
+  if (evt.startDate) {
+    const d = new Date(evt.startDate);
+    if (!isNaN(d.getTime())) {
+      dateStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+  }
+  if (!dateStr && evt.date) {
+    const parsed = new Date(evt.date);
+    if (!isNaN(parsed.getTime())) {
+      dateStr = parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    } else {
+      dateStr = evt.date;
+    }
+  }
+  if (!dateStr) dateStr = 'Upcoming';
+
+  const timeStr = evt.time && typeof evt.time === 'string' ? evt.time.trim() : '';
+  return timeStr ? `${dateStr} | ${timeStr}` : dateStr;
+}
+
+function formatEventDisplayLocation(evt) {
+  let place = '';
+  if (typeof evt.location === 'object' && evt.location !== null) {
+    place = (evt.location.placeName || '').trim();
+  } else if (typeof evt.location === 'string') {
+    place = evt.location.trim();
+  }
+  const city = (evt.city || '').trim();
+
+  if (!place && !city) return 'Online';
+  if (!place) return city;
+  if (!city) return place;
+  if (place.toLowerCase() === 'online') return 'Online';
+  if (place.toLowerCase().includes(city.toLowerCase())) return place;
+  return `${place}, ${city}`;
+}
+
+export function EventList({ onSelectEvent, onRequireLogin, onOpenVoiceSearch, refreshKey = 0, heroFilters = null, onStatsComputed }) {
   const { t } = useTranslation();
   const { user, fetchProfile } = useAuth();
   const showToast = useToast();
   const { refreshNotifications } = useNotifications();
 
   const [events, setEvents] = useState([]);
-  const [recommendations, setRecommendations] = useState([]);
-  const [recSource, setRecSource] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [locationFilter, setLocationFilter] = useState('');
+  const [isFreeFilter, setIsFreeFilter] = useState('all'); // 'all' | 'free' | 'paid'
+  const [quickDateFilter, setQuickDateFilter] = useState('all'); // 'all' | 'today' | 'this_week' | 'this_weekend'
   const [startDateFilter, setStartDateFilter] = useState('');
   const [endDateFilter, setEndDateFilter] = useState('');
   const [languageFilter, setLanguageFilter] = useState('all');
@@ -30,6 +73,50 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [rsvpLoadingId, setRsvpLoadingId] = useState(null);
+
+  const handleQuickDateSelect = (key) => {
+    setQuickDateFilter(key);
+    setPage(1);
+
+    const now = new Date();
+    if (key === 'all') {
+      setStartDateFilter('');
+      setEndDateFilter('');
+    } else if (key === 'today') {
+      const todayStr = now.toISOString().split('T')[0];
+      setStartDateFilter(todayStr);
+      setEndDateFilter(todayStr);
+    } else if (key === 'this_week') {
+      const todayStr = now.toISOString().split('T')[0];
+      const endWeek = new Date(now);
+      endWeek.setDate(now.getDate() + 7);
+      setStartDateFilter(todayStr);
+      setEndDateFilter(endWeek.toISOString().split('T')[0]);
+    } else if (key === 'this_weekend') {
+      const day = now.getDay();
+      const diffToSat = (6 - day + 7) % 7;
+      const sat = new Date(now);
+      sat.setDate(now.getDate() + diffToSat);
+      const sun = new Date(sat);
+      sun.setDate(sat.getDate() + 1);
+      setStartDateFilter(sat.toISOString().split('T')[0]);
+      setEndDateFilter(sun.toISOString().split('T')[0]);
+    }
+  };
+
+  // Sync filters from hero section when user initiates search or selects city/category from hero
+  useEffect(() => {
+    if (heroFilters) {
+      if (heroFilters.search !== undefined) setSearchTerm(heroFilters.search);
+      if (heroFilters.category !== undefined) setSelectedCategory(heroFilters.category);
+      if (heroFilters.location !== undefined) setLocationFilter(heroFilters.location);
+      if (heroFilters.dateRange) {
+        if (heroFilters.dateRange.startDate) setStartDateFilter(heroFilters.dateRange.startDate);
+        if (heroFilters.dateRange.endDate) setEndDateFilter(heroFilters.dateRange.endDate);
+      }
+      setPage(1);
+    }
+  }, [heroFilters]);
 
   const categories = [
     { key: 'all', label: t('events.filterAll', 'All Events') },
@@ -47,7 +134,7 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
     { key: 'kn', label: 'Kannada (kn)' },
   ];
 
-  const fetchEventsAndRecommendations = React.useCallback(async () => {
+  const fetchEvents = React.useCallback(async () => {
     try {
       void refreshKey;
       setLoading(true);
@@ -63,6 +150,9 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
       }
       if (locationFilter.trim()) {
         params.location = locationFilter.trim();
+      }
+      if (isFreeFilter !== 'all') {
+        params.isFree = isFreeFilter === 'free' ? 'true' : 'false';
       }
       if (startDateFilter) {
         params.startDate = startDateFilter;
@@ -92,18 +182,19 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
         });
       }
 
-      // Fetch AI Recommendations — pass user city/language so server can personalise
-      try {
-        const recParams = { limit: 4 };
-        const userCity = user?.city;
-        const userLanguage = user?.preferredLanguage || user?.language;
-        if (userCity) recParams.city = userCity;
-        if (userLanguage) recParams.language = userLanguage;
-        const recRes = await axios.get('/api/recommendations', { params: recParams });
-        setRecommendations(recRes.data.recommendations || []);
-        setRecSource(recRes.data.source || '');
-      } catch (recErr) {
-        console.warn('Recommendations fetch error:', recErr);
+      // Compute truthful database impact statistics
+      if (typeof onStatsComputed === 'function') {
+        const totalEventsCount = Number(eventsRes.data.total) || fetchedEvents.length;
+        const totalAttendeesSum = fetchedEvents.reduce((acc, ev) => {
+          const registered = (ev.attendees && ev.attendees.length) || 0;
+          return acc + registered;
+        }, 0);
+        const distinctCities = new Set(fetchedEvents.map((ev) => ev.city).filter(Boolean));
+        onStatsComputed({
+          totalEvents: totalEventsCount,
+          totalAttendees: totalAttendeesSum,
+          citiesCovered: distinctCities.size,
+        });
       }
     } catch (err) {
       console.error('Fetch events error:', err);
@@ -112,11 +203,11 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, searchTerm, locationFilter, startDateFilter, endDateFilter, languageFilter, page, pageSize, refreshKey, user?._id]);
+  }, [selectedCategory, searchTerm, locationFilter, isFreeFilter, startDateFilter, endDateFilter, languageFilter, page, pageSize, refreshKey, user?._id]);
 
   useEffect(() => {
-    fetchEventsAndRecommendations();
-  }, [fetchEventsAndRecommendations]);
+    fetchEvents();
+  }, [fetchEvents]);
 
   // Compute active filters list for visual tags
   const activeFilters = [];
@@ -137,23 +228,43 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
   if (locationFilter.trim()) {
     activeFilters.push({
       id: 'location',
-      label: `Location: ${locationFilter.trim()}`,
+      label: `City: ${locationFilter.trim()}`,
       clear: () => { setLocationFilter(''); setPage(1); }
     });
   }
-  if (startDateFilter) {
+  if (isFreeFilter !== 'all') {
     activeFilters.push({
-      id: 'startDate',
-      label: `From: ${startDateFilter}`,
-      clear: () => { setStartDateFilter(''); setPage(1); }
+      id: 'isFree',
+      label: isFreeFilter === 'free' ? 'Free Entry' : 'Paid Tickets',
+      clear: () => { setIsFreeFilter('all'); setPage(1); }
     });
   }
-  if (endDateFilter) {
+  if (quickDateFilter !== 'all') {
+    const qLabels = {
+      today: 'Today',
+      this_week: 'This Week',
+      this_weekend: 'This Weekend',
+    };
     activeFilters.push({
-      id: 'endDate',
-      label: `To: ${endDateFilter}`,
-      clear: () => { setEndDateFilter(''); setPage(1); }
+      id: 'quickDate',
+      label: `Date: ${qLabels[quickDateFilter] || quickDateFilter}`,
+      clear: () => { setQuickDateFilter('all'); setStartDateFilter(''); setEndDateFilter(''); setPage(1); }
     });
+  } else {
+    if (startDateFilter) {
+      activeFilters.push({
+        id: 'startDate',
+        label: `From: ${startDateFilter}`,
+        clear: () => { setStartDateFilter(''); setPage(1); }
+      });
+    }
+    if (endDateFilter) {
+      activeFilters.push({
+        id: 'endDate',
+        label: `To: ${endDateFilter}`,
+        clear: () => { setEndDateFilter(''); setPage(1); }
+      });
+    }
   }
   if (languageFilter !== 'all') {
     const langLabel = languages.find((l) => l.key === languageFilter)?.label || languageFilter;
@@ -168,6 +279,8 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
     setSearchTerm('');
     setSelectedCategory('all');
     setLocationFilter('');
+    setIsFreeFilter('all');
+    setQuickDateFilter('all');
     setStartDateFilter('');
     setEndDateFilter('');
     setLanguageFilter('all');
@@ -225,7 +338,7 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
       }
       await Promise.allSettled([
         fetchProfile(),
-        fetchEventsAndRecommendations(),
+        fetchEvents(),
         refreshNotifications({ quiet: true }),
       ]);
     } catch (err) {
@@ -253,70 +366,107 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
         </p>
       </div>
 
-      {/* AI / Rule Recommendations Highlight Banner */}
-      {recommendations.length > 0 && !searchTerm && selectedCategory === 'all' && (
-        <div
-          className="recommendations-banner animate-fade-in"
-          style={{
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(6, 182, 212, 0.15))',
-            border: '1px solid rgba(99, 102, 241, 0.3)',
-            borderRadius: '16px',
-            padding: '20px 24px',
-            marginBottom: '32px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#818cf8', fontWeight: '700', marginBottom: '12px' }}>
-            <Sparkles size={20} color="#a78bfa" />
-            <span>
-              {recSource === 'openai' ? '≡ƒñû AI Recommended for You' : '≡ƒÄ» Tailored Hyperlocal Recommendations'}
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
-            {recommendations.slice(0, 3).map((rec, index) => {
-              const recEvt = rec.event;
-              if (!recEvt) return null;
-              return (
-                <div
-                  key={recEvt._id || index}
-                  style={{
-                    background: 'rgba(30, 41, 59, 0.8)',
-                    borderRadius: '12px',
-                    padding: '14px 16px',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justify: 'space-between',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '700', color: '#38bdf8', textTransform: 'uppercase' }}>
-                        {recEvt.category} ΓÇó {recEvt.city}
-                      </span>
-                      <span style={{ fontSize: '11px', fontWeight: '800', background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', padding: '2px 8px', borderRadius: '10px' }}>
-                        {rec.matchScore}% Match
-                      </span>
-                    </div>
-                    <h4 style={{ fontSize: '14px', fontWeight: '700', color: '#fff', marginBottom: '4px' }}>{recEvt.title}</h4>
-                    <p style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', marginBottom: '10px' }}>
-                      "{rec.reason}"
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => handleToggleRsvp(recEvt)}
-                    style={{ fontSize: '12px', padding: '6px 12px', width: '100%', justifyContent: 'center' }}
-                  >
-                    {isUserRsvped(recEvt) ? 'Γ£ô Registered' : 'Quick RSVP'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+      {/* Organizer Attendance Metrics Section */}
+      {user && user.role === 'organizer' && (
+        <div style={{ marginBottom: '32px' }}>
+          <AttendanceMetrics organizerId={user._id || user.id} />
         </div>
       )}
+
+      {/* Smart City Discovery Bar (Across India) */}
+      <div className="smart-city-discovery-card" role="region" aria-label="Smart City-Based Event Discovery">
+        <div className="city-discovery-top">
+          <div className="city-discovery-branding">
+            <span className="city-pin-badge" aria-hidden="true">
+              <Compass size={22} />
+            </span>
+            <div>
+              <h3 className="city-discovery-heading">Smart City-Based Event Discovery</h3>
+              <p className="city-discovery-subheading">
+                Explore local community gatherings, tech workshops, cultural festivals, and initiatives across India
+              </p>
+            </div>
+          </div>
+
+          {/* Search by City Name & City Dropdown */}
+          <div className="city-search-controls">
+            <div className="city-search-input-wrap">
+              <MapPin size={16} className="city-input-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="city-search-input"
+                placeholder="Search by Indian city name..."
+                value={locationFilter}
+                onChange={(e) => {
+                  setLocationFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Search events by city name"
+              />
+              {locationFilter && (
+                <button
+                  type="button"
+                  className="city-clear-btn"
+                  onClick={() => {
+                    setLocationFilter('');
+                    setPage(1);
+                  }}
+                  aria-label="Clear city filter"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <select
+              className="city-dropdown-select"
+              value={locationFilter}
+              onChange={(e) => {
+                setLocationFilter(e.target.value === 'All Locations' ? '' : e.target.value);
+                setPage(1);
+              }}
+              aria-label="Select city from list across India"
+            >
+              <option value="">All Indian Cities</option>
+              {INDIAN_CITIES.map((loc) => (
+                <option key={`${loc.state}-${loc.city}`} value={loc.city === 'All Locations' ? '' : loc.city}>
+                  {loc.city === 'All Locations' ? 'All Locations' : `${loc.city}, ${loc.state} (${loc.tier})`}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Popular Indian City Quick Pills */}
+        <div className="popular-cities-pills-bar">
+          <span className="popular-cities-title">Popular Hubs:</span>
+          <div className="popular-cities-pills-list">
+            <button
+              type="button"
+              className={`city-hub-pill ${!locationFilter ? 'active' : ''}`}
+              onClick={() => {
+                setLocationFilter('');
+                setPage(1);
+              }}
+            >
+              All India
+            </button>
+            {POPULAR_CITIES.filter(c => c !== 'All India').map((cityName) => (
+              <button
+                key={cityName}
+                type="button"
+                className={`city-hub-pill ${locationFilter.toLowerCase() === cityName.toLowerCase() ? 'active' : ''}`}
+                onClick={() => {
+                  setLocationFilter(cityName);
+                  setPage(1);
+                }}
+              >
+                {cityName}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Controls Bar: Search + Category Filters + Advanced Multi-Criteria Panel */}
       <div className="events-controls">
@@ -345,6 +495,17 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
                 aria-label="Clear search input"
               >
                 ✕
+              </button>
+            )}
+            {onOpenVoiceSearch && (
+              <button
+                type="button"
+                className="search-voice-btn"
+                onClick={onOpenVoiceSearch}
+                title={t('voice.openVoiceSearch', 'Search events using Voice Assistant (English / हिन्दी)')}
+                aria-label="Voice Search Assistant"
+              >
+                <Mic size={18} />
               </button>
             )}
           </div>
@@ -380,6 +541,78 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
               {cat.label}
             </button>
           ))}
+        </div>
+
+        {/* Secondary Filter Row: Admission/Pricing Toggle & Quick Date Chips */}
+        <div className="discovery-secondary-row">
+          {/* Free and Paid Events Filter */}
+          <div className="pricing-filter-group" role="radiogroup" aria-label="Filter events by admission cost">
+            <span className="filter-group-label"><Tag size={13} /> Admission:</span>
+            <div className="pricing-segmented-control">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isFreeFilter === 'all'}
+                className={`pricing-toggle-btn ${isFreeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => { setIsFreeFilter('all'); setPage(1); }}
+              >
+                All Events
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isFreeFilter === 'free'}
+                className={`pricing-toggle-btn ${isFreeFilter === 'free' ? 'active' : ''}`}
+                onClick={() => { setIsFreeFilter('free'); setPage(1); }}
+              >
+                Free Entry
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isFreeFilter === 'paid'}
+                className={`pricing-toggle-btn ${isFreeFilter === 'paid' ? 'active' : ''}`}
+                onClick={() => { setIsFreeFilter('paid'); setPage(1); }}
+              >
+                Paid Tickets
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Date Chips */}
+          <div className="date-quick-chips-group" role="group" aria-label="Quick date filters">
+            <span className="filter-group-label"><Calendar size={13} /> Date:</span>
+            <div className="date-chips-list">
+              <button
+                type="button"
+                className={`date-chip ${quickDateFilter === 'all' && !startDateFilter && !endDateFilter ? 'active' : ''}`}
+                onClick={() => handleQuickDateSelect('all')}
+              >
+                All Dates
+              </button>
+              <button
+                type="button"
+                className={`date-chip ${quickDateFilter === 'today' ? 'active' : ''}`}
+                onClick={() => handleQuickDateSelect('today')}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                className={`date-chip ${quickDateFilter === 'this_week' ? 'active' : ''}`}
+                onClick={() => handleQuickDateSelect('this_week')}
+              >
+                This Week
+              </button>
+              <button
+                type="button"
+                className={`date-chip ${quickDateFilter === 'this_weekend' ? 'active' : ''}`}
+                onClick={() => handleQuickDateSelect('this_weekend')}
+              >
+                This Weekend
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Collapsible Advanced Filters Drawer */}
@@ -460,6 +693,26 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
                 </select>
               </div>
 
+              {/* Admission / Ticket Pricing Filter */}
+              <div className="filter-field-group">
+                <label htmlFor="filter-pricing" className="filter-label">
+                  <Tag size={15} /> Admission / Ticket:
+                </label>
+                <select
+                  id="filter-pricing"
+                  className="filter-select"
+                  value={isFreeFilter}
+                  onChange={(e) => {
+                    setIsFreeFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">All Events (Free & Paid)</option>
+                  <option value="free">Free Entry Only</option>
+                  <option value="paid">Paid Events Only</option>
+                </select>
+              </div>
+
               {/* Page Size Selector */}
               <div className="filter-field-group">
                 <label htmlFor="filter-page-size" className="filter-label">
@@ -514,23 +767,60 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
         )}
       </div>
 
-      {/* Loading & Error States */}
+      {/* Loading Skeletons */}
       {loading ? (
-        <div className="no-events-box" style={{ padding: '60px', textAlign: 'center' }}>
-          <RefreshCw size={28} className="animate-spin" style={{ marginBottom: '12px', color: '#6366f1' }} />
-          <p>Connecting to backend API & loading events...</p>
+        <div className="events-grid-wrapper" aria-busy="true" aria-label="Loading events">
+          <div className="events-grid">
+            {[1, 2, 3, 4, 5, 6].map((sk) => (
+              <div key={sk} className="event-card event-card-skeleton" aria-hidden="true">
+                <div className="skeleton-image-wrapper"></div>
+                <div className="skeleton-body">
+                  <div className="skeleton-line skeleton-badge"></div>
+                  <div className="skeleton-line skeleton-title"></div>
+                  <div className="skeleton-line skeleton-desc"></div>
+                  <div className="skeleton-meta-block">
+                    <div className="skeleton-line skeleton-meta"></div>
+                    <div className="skeleton-line skeleton-meta"></div>
+                    <div className="skeleton-line skeleton-meta"></div>
+                  </div>
+                  <div className="skeleton-actions">
+                    <div className="skeleton-line skeleton-btn"></div>
+                    <div className="skeleton-line skeleton-btn"></div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? (
-        <div className="no-events-box" style={{ borderColor: '#ef4444', color: '#f87171' }}>
-          <AlertCircle size={24} style={{ marginBottom: '8px' }} />
-          <p>{error}</p>
-          <button type="button" className="btn-secondary" onClick={fetchEventsAndRecommendations} style={{ marginTop: '12px' }}>
-            Retry Loading
+        <div className="no-events-box empty-state-box" style={{ borderColor: 'var(--error-border)', color: 'var(--error-text)' }}>
+          <AlertCircle size={32} style={{ marginBottom: '12px' }} />
+          <h3 className="empty-state-title">Unable to Load Events</h3>
+          <p className="empty-state-desc">{error}</p>
+          <button type="button" className="btn-secondary" onClick={fetchEvents} style={{ marginTop: '12px' }}>
+            <RotateCcw size={16} /> Retry Loading
           </button>
         </div>
       ) : events.length === 0 ? (
-        <div className="no-events-box">
-          <p>{t('events.noResults', 'No events found matching your search or category filter.')}</p>
+        <div className="no-events-box empty-state-box animate-fade-in">
+          <div className="empty-state-icon">
+            <Search size={36} />
+          </div>
+          <h3 className="empty-state-title">
+            {locationFilter ? `No events found in ${locationFilter}` : t('events.noResults', 'No events found')}
+          </h3>
+          <p className="empty-state-desc">
+            {locationFilter
+              ? `We couldn't find any community events in ${locationFilter} with your current filters. Try selecting a nearby city, broadening categories, or resetting filters.`
+              : "We couldn't find any community events matching your active filters. Try broadening your keywords, choosing another category, or resetting filters."}
+          </p>
+          <button
+            type="button"
+            className="btn-primary empty-state-btn"
+            onClick={handleResetAllFilters}
+          >
+            <RotateCcw size={16} /> Show All Events
+          </button>
         </div>
       ) : (
         <div className="events-grid-wrapper">
@@ -548,56 +838,52 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
                     src={evt.image || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80'}
                     alt={evt.title}
                     className="card-image"
+                    loading="lazy"
                   />
                   <span className="category-badge">{evt.category}</span>
                   {evt.tier && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '12px',
-                        left: '12px',
-                        background: 'rgba(15, 23, 42, 0.85)',
-                        color: '#38bdf8',
-                        padding: '4px 10px',
-                        borderRadius: '20px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        backdropFilter: 'blur(4px)',
-                      }}
-                    >
-                      {evt.tier} ΓÇó {evt.city}
+                    <span className="city-tier-badge">
+                      <MapPin size={11} /> {evt.city ? `${evt.city} (${evt.tier})` : evt.tier}
                     </span>
                   )}
+                  <span className={`event-price-pill ${evt.isFree === false && evt.price > 0 ? 'paid' : 'free'}`}>
+                    <Tag size={10} /> {evt.isFree === false && evt.price > 0 ? `₹${evt.price}` : 'Free'}
+                  </span>
                 </div>
                 <div className="card-body">
-                  <h3 className="card-title">{evt.title}</h3>
-                  <span className={`rsvp-state-badge ${status === 'waitlist' ? 'waitlist' : status === 'confirmed' ? 'confirmed' : full ? 'full' : ''}`}>
-                    {rsvpStatusLabel(evt)}
-                  </span>
+                  <div className="card-header-row">
+                    <h3 className="card-title" title={evt.title}>{evt.title}</h3>
+                    <span className={`rsvp-state-badge ${status === 'waitlist' ? 'waitlist' : status === 'confirmed' ? 'confirmed' : full ? 'full' : ''}`}>
+                      {rsvpStatusLabel(evt)}
+                    </span>
+                  </div>
                   <p className="card-description">{evt.description}</p>
 
                   <div className="card-meta">
                     <div className="meta-item">
-                      <span className="meta-label">≡ƒôà Date:</span>
-                      <span className="meta-value">
-                        {evt.date || (evt.startDate ? new Date(evt.startDate).toLocaleDateString() : 'Upcoming')} {evt.time ? `(${evt.time})` : ''}
-                      </span>
+                      <CalendarDays size={16} className="meta-icon" aria-hidden="true" />
+                      <span className="meta-label">Date:</span>
+                      <span className="meta-value">{formatEventDisplayDate(evt)}</span>
                     </div>
                     <div className="meta-item">
-                      <span className="meta-label">≡ƒôì Location:</span>
-                      <span className="meta-value">
-                        {typeof evt.location === 'object' && evt.location !== null
-                          ? (evt.location.placeName || 'Online')
-                          : (evt.location || 'Online')} {evt.city ? `(${evt.city})` : ''}
-                      </span>
+                      <MapPin size={16} className="meta-icon" aria-hidden="true" />
+                      <span className="meta-label">Location:</span>
+                      <span className="meta-value">{formatEventDisplayLocation(evt)}</span>
                     </div>
                     <div className="meta-item">
-                      <span className="meta-label">≡ƒÄƒ∩╕Å</span>
+                      <Tag size={16} className="meta-icon" aria-hidden="true" />
+                      <span className="meta-label">Ticket:</span>
+                      <span className="meta-value">{evt.isFree === false && evt.price > 0 ? `₹${evt.price} (Paid)` : 'Free Entry'}</span>
+                    </div>
+                    <div className="meta-item">
+                      <Users size={16} className="meta-icon" aria-hidden="true" />
+                      <span className="meta-label">Seats Remaining:</span>
                       <span className="meta-value highlight-seats">{seatsRemaining} seats remaining</span>
                     </div>
                     {evt.organizerName && (
                       <div className="meta-item">
-                        <span className="meta-label">≡ƒæñ Organizer:</span>
+                        <Building2 size={16} className="meta-icon" aria-hidden="true" />
+                        <span className="meta-label">Organizer:</span>
                         <span className="meta-value">{evt.organizerName}</span>
                       </div>
                     )}
@@ -610,9 +896,9 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
                       disabled={rsvpLoadingId === (evt._id || evt.id)}
                       onClick={() => handleToggleRsvp(evt)}
                       style={{
-                        background: isRsvped ? 'rgba(16, 185, 129, 0.2)' : undefined,
-                        color: isRsvped ? '#34d399' : undefined,
-                        border: isRsvped ? '1px solid #10b981' : undefined,
+                        background: isRsvped ? 'var(--success-bg)' : undefined,
+                        color: isRsvped ? 'var(--success-text)' : undefined,
+                        borderColor: isRsvped ? 'var(--success-border)' : undefined,
                       }}
                     >
                       {rsvpLoadingId === (evt._id || evt.id)
@@ -620,7 +906,7 @@ export function EventList({ onSelectEvent, onRequireLogin, refreshKey = 0 }) {
                         : !isRsvped && full
                         ? 'Join Waitlist'
                         : isRsvped
-                        ? 'Γ£ô RSVPed (Cancel)'
+                        ? '✓ RSVPed (Cancel)'
                         : user
                         ? 'Register / RSVP'
                         : 'Register Now'}

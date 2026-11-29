@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut, Menu, Plus, Shield, User, X } from 'lucide-react';
+import { Bell, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut, Menu, Moon, Plus, Shield, Sun, User, X } from 'lucide-react';
 import { LanguageSelector } from './LanguageSelector';
 import TimezoneSelectorModal from './TimezoneSelectorModal';
 import NotificationPanel from './NotificationPanel';
 import { useTimezone } from '../context/TimezoneContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useAppTheme } from '../context/ThemeContext';
 import { getTimezoneOffsetLabel } from '../utils/dateUtils';
 
 /**
@@ -13,6 +14,7 @@ import { getTimezoneOffsetLabel } from '../utils/dateUtils';
  */
 export function Header({ activeTab, setActiveTab, onOpenRegisterModal, onOpenNotificationEvent, user, logout, view, setView }) {
   const { t } = useTranslation();
+  const { mode, toggleTheme, isDark } = useAppTheme();
   const { activeTimezone } = useTimezone();
   const { unreadCount } = useNotifications();
   const [isTzModalOpen, setIsTzModalOpen] = useState(false);
@@ -94,6 +96,17 @@ export function Header({ activeTab, setActiveTab, onOpenRegisterModal, onOpenNot
             </button>
             <div className="header-language-desktop"><LanguageSelector id="desktop-language-select" /></div>
 
+            {/* Theme Toggle Button (Light/Dark Mode) */}
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+              title={`Switch to ${isDark ? 'light' : 'dark'} mode (Current: ${mode})`}
+            >
+              {isDark ? <Sun size={18} className="theme-icon sun-icon" /> : <Moon size={18} className="theme-icon moon-icon" />}
+            </button>
+
             {user ? (
               <>
                 <button type="button" className="notification-bell" onClick={() => setNotificationsOpen((open) => !open)} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} aria-expanded={notificationsOpen}>
@@ -123,6 +136,15 @@ export function Header({ activeTab, setActiveTab, onOpenRegisterModal, onOpenNot
           </div>
 
           <div className="mobile-header-actions">
+            <button
+              type="button"
+              className="theme-toggle-btn mobile-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+              title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             {user && (
               <button type="button" className="notification-bell" onClick={() => setNotificationsOpen((open) => !open)} aria-label={`Notifications, ${unreadCount} unread`}>
                 <Bell size={20} />{unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
@@ -148,6 +170,9 @@ export function Header({ activeTab, setActiveTab, onOpenRegisterModal, onOpenNot
             ) : <button type="button" onClick={() => navigate('login')}>Log In / Register</button>}
             <button type="button" onClick={() => setIsTzModalOpen(true)}>Timezone: {city} ({offsetLabel})</button>
             <div className="mobile-language-control"><LanguageSelector id="mobile-language-select" /></div>
+            <button type="button" className="mobile-theme-btn" onClick={toggleTheme}>
+              {isDark ? <Sun size={17} /> : <Moon size={17} />} {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            </button>
             {user && <button type="button" className="mobile-logout" onClick={handleLogout}>Logout</button>}
           </nav>
         )}

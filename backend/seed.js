@@ -9,6 +9,11 @@ dotenv.config();
 
 const seedData = async () => {
   try {
+    if (process.env.NODE_ENV === 'production' && process.env.FORCE_SEED !== 'true') {
+      console.log('ℹ️ Automatic database seeding disabled in production mode.');
+      return;
+    }
+
     const existingUsers = await User.countDocuments();
     const existingEvents = await Event.countDocuments();
 
@@ -274,11 +279,7 @@ const seedData = async () => {
       console.log(`✅ Successfully seeded ${createdEvents.length} events!`);
     }
 
-    console.log('✅ Seeding complete! Sample accounts created:');
-    console.log(' - Organizer: organizer@indore.org | password123 (Verified)');
-    console.log(' - Resident:  resident@indore.org  | password123 (Verified)');
-    console.log(' - Unverified: unverified@indore.org | password123 (Unverified)');
-    console.log(' - Admin:      admin@indore.org      | password123 (Verified)');
+    console.log('✅ Seeding complete! Sample fixtures initialized successfully.');
   } catch (err) {
     console.error('❌ Seed Error:', err.message);
   }

@@ -17,6 +17,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import LockIcon from '@mui/icons-material/Lock';
 import { formatEventDateTime } from '../utils/dateUtils';
 import { useLanguage } from '../context/LanguageContext';
+import authenticatedFetch from '../utils/authenticatedFetch';
 
 export default function RSVPModal({ event, activeTimezone, userLocale, open, onClose }) {
   const { t, lang } = useLanguage();
@@ -54,19 +55,15 @@ export default function RSVPModal({ event, activeTimezone, userLocale, open, onC
     setTouched({ name: true, email: true });
     if (name.trim() && email.trim()) {
       try {
-        const token = localStorage.getItem('cc_token');
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-
         const eventId = event._id || event.id || event.itemKey;
-        await fetch(`/api/events/${eventId}/rsvp`, {
+        await authenticatedFetch(`/api/events/${eventId}/rsvp`, {
           method: 'POST',
-          headers,
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fullName: name.trim(), email: email.trim() })
         });
-        await fetch('/api/registrations', {
+        await authenticatedFetch('/api/registrations', {
           method: 'POST',
-          headers,
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             eventId,
             fullName: name.trim(),

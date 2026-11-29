@@ -19,7 +19,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import LockIcon from '@mui/icons-material/Lock';
 import { formatEventDateTime, getTimezoneOffsetLabel } from '../utils/dateUtils';
 import { useLanguage } from '../context/LanguageContext';
-import { hasActiveRsvp, isEventFull, rsvpLabel, rsvpStatusLabel } from '../utils/rsvpState';
+import { hasActiveRsvp, rsvpLabel, rsvpStatusLabel } from '../utils/rsvpState';
 
 /**
  * WCAG 1.4.1 — getCapacityStatus (mirrors EventCard implementation)
@@ -74,8 +74,22 @@ export default function EventDetail({ event, activeTimezone, userLocale, open, o
   const displayDescription = lang === 'hi' && event.description_hi ? event.description_hi : event.description;
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth paperProps={{ sx: { borderRadius: 3 } }}>
-      <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: 3,
+          bgcolor: 'var(--bg-card)',
+          color: 'var(--text-main)',
+          border: '1px solid var(--border-color)',
+          boxShadow: 'var(--shadow-lg)'
+        }
+      }}
+    >
+      <DialogTitle sx={{ fontWeight: 800, pb: 1, color: 'var(--text-main)' }}>
         {displayTitle}
         <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Chip label={t(event.category || 'general')} color="primary" size="small" sx={{ fontWeight: 700 }} />
@@ -95,78 +109,77 @@ export default function EventDetail({ event, activeTimezone, userLocale, open, o
         </Box>
       </DialogTitle>
 
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ borderColor: 'var(--border-color)' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {event.imageUrl && (
-            <Box sx={{ borderRadius: 2, overflow: 'hidden', mb: 1 }}>
+            <Box sx={{ borderRadius: 2, overflow: 'hidden', mb: 1, border: '1px solid var(--border-color)' }}>
               <Box
                 component="img"
                 src={event.imageUrl}
                 alt={event.imageUrlAlt || `${displayTitle} event banner`}
                 sx={{ width: '100%', maxHeight: 240, objectFit: 'cover', display: 'block' }}
               />
-              <Box sx={{ p: 1, bgcolor: '#f1f5f9', borderTop: '1px solid #e2e8f0' }}>
-                <Typography variant="caption" sx={{ color: '#475569', fontStyle: 'italic', display: 'block' }}>
+              <Box sx={{ p: 1.25, bgcolor: 'var(--bg-card-subtle)', borderTop: '1px solid var(--border-color)' }}>
+                <Typography variant="caption" sx={{ color: 'var(--text-muted)', fontStyle: 'italic', display: 'block' }}>
                   <strong>Image Alt Text (Screen Reader Description):</strong> "{event.imageUrlAlt || `${displayTitle} banner`}"
                 </Typography>
               </Box>
             </Box>
           )}
 
-          <Typography variant="body1" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+          <Typography variant="body1" sx={{ color: 'var(--text-main)', opacity: 0.9, lineHeight: 1.6 }}>
             {displayDescription}
           </Typography>
 
-          <Divider />
+          <Divider sx={{ borderColor: 'var(--border-color)' }} />
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <LocationOnIcon color="primary" aria-hidden="true" />
+            <LocationOnIcon sx={{ color: 'var(--primary)' }} aria-hidden="true" />
             <Box>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
                 {t('locationLabel')}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--text-main)' }}>
                 {typeof event.location === 'object' && event.location !== null ? (event.location.placeName || 'Online') : (event.location || 'Online')}
               </Typography>
             </Box>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <AccessTimeIcon color="primary" aria-hidden="true" />
+            <AccessTimeIcon sx={{ color: 'var(--primary)' }} aria-hidden="true" />
             <Box>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
                 Date & Time
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--text-main)' }}>
                 {startFormatted.fullDateTime}
                 {endFormatted ? ` — ${endFormatted.formattedTime}` : ''}
               </Typography>
-              {/* #0369a1 on white = 4.53:1 — WCAG AA ✅ (was #0288d1 = 3.03:1 ❌) */}
-              <Typography variant="caption" sx={{ color: '#0369a1', fontWeight: 700 }}>
+              <Typography variant="caption" sx={{ color: 'var(--primary)', fontWeight: 700 }}>
                 {startFormatted.timezoneLabel}
               </Typography>
             </Box>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <PublicIcon color="action" aria-hidden="true" />
+            <PublicIcon sx={{ color: 'var(--text-muted)' }} aria-hidden="true" />
             <Box>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
                 {t('originTzLabel')}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--text-main)' }}>
                 {event.timezone} ({originTzLabel})
               </Typography>
             </Box>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <PeopleIcon color="action" aria-hidden="true" />
+            <PeopleIcon sx={{ color: 'var(--text-muted)' }} aria-hidden="true" />
             <Box>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: 'var(--text-muted)' }}>
                 {t('organizerLabel')} & {t('capacity')}
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--text-main)' }}>
                 {event.organizer} • {event.attendeesCount} / {event.capacity} {t('registeredCount')}
               </Typography>
             </Box>
@@ -174,20 +187,28 @@ export default function EventDetail({ event, activeTimezone, userLocale, open, o
         </Box>
       </DialogContent>
 
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} color="inherit">
+      <DialogActions sx={{ p: 2, borderColor: 'var(--border-color)' }}>
+        <Button onClick={onClose} sx={{ color: 'var(--text-muted)', '&:hover': { color: 'var(--text-main)' } }}>
           {t('close')}
         </Button>
         {/* WCAG 1.4.1: Fully Booked text label — not just a greyed-out button */}
         <Button
           variant="contained"
+          disabled={isFull}
+          aria-disabled={isFull}
           aria-label={rsvpLabel(event)}
           onClick={() => {
             onRSVP(event);
           }}
-          sx={{ borderRadius: 2 }}
+          sx={{
+            borderRadius: 2,
+            bgcolor: 'var(--primary)',
+            color: '#ffffff',
+            '&:hover': { bgcolor: 'var(--primary-hover)' },
+            '&.Mui-disabled': { opacity: 0.6 }
+          }}
         >
-          {activeRsvp ? 'Cancel RSVP' : isEventFull(event) ? 'Join Waitlist' : t('rsvpBtn')}
+          {activeRsvp ? 'Cancel RSVP' : isFull ? t('rsvpDisabledFull') : t('rsvpBtn')}
         </Button>
       </DialogActions>
     </Dialog>

@@ -20,6 +20,7 @@ export function OrganizerCheckIn() {
   const defaultedTabEventId = useRef('');
   
   const userRole = user?.role === 'admin' ? 'organizer' : user?.role;
+  const userDisplayName = user?.name ? `${user.name} (${user.email || ''})` : 'Authorized Organizer';
 
   // Attendance Data & Summary Stats
   const [attendanceData, setAttendanceData] = useState([]);
@@ -134,14 +135,7 @@ export function OrganizerCheckIn() {
         sortOrder
       });
 
-      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance?${queryParams.toString()}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin',
-          'X-User-Email': 'organizer@eventpulse.org'
-        }
-      });
+      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance?${queryParams.toString()}`);
 
       if (res.status === 403) {
         const errJson = await res.json();
@@ -180,12 +174,7 @@ export function OrganizerCheckIn() {
   const fetchAuditLogs = useCallback(async () => {
     if (!selectedEventId || userRole !== 'organizer') return;
     try {
-      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance/audit-logs`, {
-        headers: {
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin'
-        }
-      });
+      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance/audit-logs`);
       if (res.ok) {
         const json = await res.json();
         if (json.success) setAuditLogs(json.data || []);
@@ -258,7 +247,7 @@ export function OrganizerCheckIn() {
             ...item,
             statusPresent: nextStatus,
             checkInAt: nextStatus ? new Date().toISOString() : null,
-            markedBy: 'Organizer Admin (organizer@eventpulse.org)'
+            markedBy: userDisplayName
           };
         }
         return item;
@@ -269,10 +258,7 @@ export function OrganizerCheckIn() {
       const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance`, {
         method: 'PATCH',
         headers: {
-          'Content-Type': 'application/json',
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin',
-          'X-User-Email': 'organizer@eventpulse.org'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           registrationId: regId,
@@ -323,10 +309,7 @@ export function OrganizerCheckIn() {
       const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance`, {
         method: 'PATCH',
         headers: {
-          'Content-Type': 'application/json',
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin',
-          'X-User-Email': 'organizer@eventpulse.org'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           registrationIds: selectedRegIds,
@@ -376,10 +359,7 @@ export function OrganizerCheckIn() {
       const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance`, {
         method: 'PATCH',
         headers: {
-          'Content-Type': 'application/json',
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin',
-          'X-User-Email': 'organizer@eventpulse.org'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           registrationIds: pageIds,
@@ -418,12 +398,7 @@ export function OrganizerCheckIn() {
         attendanceStatus: attendanceFilter
       });
 
-      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance/export?${queryParams.toString()}`, {
-        headers: {
-          'X-User-Role': userRole,
-          'X-User-Name': 'Organizer Admin'
-        }
-      });
+      const res = await authenticatedFetch(`/api/events/${selectedEventId}/attendance/export?${queryParams.toString()}`);
 
       if (res.status === 403) {
         const err = await res.json();
@@ -987,7 +962,7 @@ export function OrganizerCheckIn() {
                       </div>
                       <div className="audit-log-meta">
                         <span>Email: {log.attendeeEmail || 'N/A'}</span> •{' '}
-                        <span>Performed by: {log.performedBy || 'Organizer Admin'}</span> •{' '}
+                        <span>Performed by: {log.performedBy || 'Authorized Organizer'}</span> •{' '}
                         <span>Role: {log.userRole || 'organizer'}</span>
                       </div>
                     </div>

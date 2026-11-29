@@ -72,14 +72,14 @@ export function NotificationProvider({ children }) {
     setUnreadCount(0);
   }, []);
 
-  /** Remove a notification from local state. */
+  /** Remove a notification from local state and delete on server. */
   const dismiss = useCallback(async (id) => {
     setNotifications((prev) => prev.filter((n) => (n._id || n.id) !== id));
     setUnreadCount((c) => Math.max(0, c - 1));
     try {
       await axios.delete(`/api/notifications/${id}`);
-    } catch {
-      // Ignore
+    } catch (err) {
+      console.warn('Failed to delete notification on server:', err?.response?.data?.message || err.message);
     }
   }, []);
 

@@ -38,7 +38,7 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
     }
   }, [user]);
 
-  const fetchRegisteredEvents = async () => {
+  const fetchRegisteredEvents = React.useCallback(async () => {
     if (!user) return;
     try {
       const response = await axios.get('/api/events');
@@ -47,11 +47,11 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
     } catch {
       setRegisteredEvents([]);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchRegisteredEvents();
-  }, [user?._id]);
+  }, [fetchRegisteredEvents]);
 
   if (!user) {
     return (
@@ -201,19 +201,20 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #6366f1, #06b6d4)',
+                background: 'linear-gradient(135deg, var(--primary), #8b5cf6)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#fff',
                 fontSize: '24px',
                 fontWeight: '700',
+                boxShadow: 'var(--shadow-sm)',
               }}
             >
               {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </div>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: '700' }}>{user.name}</h2>
+              <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--text-main)' }}>{user.name}</h2>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{user.email}</p>
               <div style={{ marginTop: '6px', display: 'inline-flex', gap: '8px' }}>
                 <span
@@ -223,9 +224,9 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
                     fontSize: '12px',
                     fontWeight: '700',
                     textTransform: 'uppercase',
-                    background: user.role === 'organizer' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(99, 102, 241, 0.2)',
-                    color: user.role === 'organizer' ? '#34d399' : '#818cf8',
-                    border: `1px solid ${user.role === 'organizer' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(99, 102, 241, 0.4)'}`,
+                    background: user.role === 'organizer' ? 'var(--success-bg)' : 'var(--primary-light)',
+                    color: user.role === 'organizer' ? 'var(--success-text)' : 'var(--primary)',
+                    border: `1px solid ${user.role === 'organizer' ? 'var(--success-border)' : 'var(--border-highlight)'}`,
                   }}
                 >
                   Role: {user.role}
@@ -237,8 +238,9 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
                       borderRadius: '12px',
                       fontSize: '12px',
                       fontWeight: '600',
-                      background: 'rgba(52, 211, 153, 0.15)',
-                      color: '#34d399',
+                      background: 'var(--success-bg)',
+                      color: 'var(--success-text)',
+                      border: '1px solid var(--success-border)',
                     }}
                   >
                     ✓ Email Verified
@@ -266,8 +268,8 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
             {/* Full Name */}
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <User size={16} color="#6366f1" /> Full Name
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main)', fontWeight: '600' }}>
+                <User size={16} color="var(--primary)" /> Full Name
               </label>
               {isEditing ? (
                 <input
@@ -287,8 +289,8 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
 
             {/* Contact Information */}
             <div className="form-group">
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Phone size={16} color="#6366f1" /> Contact Phone / Info
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main)', fontWeight: '600' }}>
+                <Phone size={16} color="var(--primary)" /> Contact Phone / Info
               </label>
               {isEditing ? (
                 <input
@@ -308,8 +310,8 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
 
             {/* Preferred Language */}
             <div className="form-group">
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Globe size={16} color="#6366f1" /> Preferred Language
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main)', fontWeight: '600' }}>
+                <Globe size={16} color="var(--primary)" /> Preferred Language
               </label>
               {isEditing ? (
                 <select
@@ -354,8 +356,8 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
       {/* My Registered Events (RSVPs) Section */}
       <div className="card" style={{ padding: '32px', borderRadius: '16px', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-          <Ticket size={24} color="#6366f1" />
-          <h3 style={{ fontSize: '18px', fontWeight: '700' }}>My Registered Events ({registeredEvents.length})</h3>
+          <Ticket size={24} color="var(--primary)" />
+          <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-main)' }}>My Registered Events ({registeredEvents.length})</h3>
         </div>
 
         {registeredEvents.length === 0 ? (
@@ -439,8 +441,8 @@ export default function ProfilePage({ onNavigateHome, onRsvpChanged }) {
       {/* Organizer Role Request Workflow Section */}
       <div className="card" style={{ padding: '32px', borderRadius: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-          <Shield size={24} color="#6366f1" />
-          <h3 style={{ fontSize: '18px', fontWeight: '700' }}>Event Organizer Status & Permissions</h3>
+          <Shield size={24} color="var(--primary)" />
+          <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-main)' }}>Event Organizer Status & Permissions</h3>
         </div>
 
         {/* State A: User is Resident (Can request organizer role) */}
